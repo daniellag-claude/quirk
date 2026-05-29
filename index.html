@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quirk — discover yourself, one task at a time</title>
+<style>
+  :root{
+    --bg1:#6d5dfc; --bg2:#ff7eb3; --ink:#1f1d2b; --muted:#6b6880;
+    --card:#ffffff; --soft:#f3f1fb; --accent:#6d5dfc; --good:#1fbf75;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    min-height:100vh;display:flex;justify-content:center;
+    padding:24px 16px 60px;
+  }
+  .app{width:100%;max-width:460px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .logo{color:#fff;font-weight:800;font-size:24px;letter-spacing:-.5px}
+  .logo span{opacity:.85;font-weight:500;font-size:12px;display:block;letter-spacing:0}
+  nav{display:flex;gap:6px;background:rgba(255,255,255,.18);padding:4px;border-radius:999px}
+  nav button{
+    border:0;background:transparent;color:#fff;font-weight:600;font-size:14px;
+    padding:8px 16px;border-radius:999px;cursor:pointer;transition:.2s;
+  }
+  nav button.active{background:#fff;color:var(--accent)}
+  .card{background:var(--card);border-radius:24px;padding:26px;box-shadow:0 20px 50px rgba(31,29,43,.25)}
+  .eyebrow{color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+  .task-emoji{font-size:54px;margin:14px 0 8px}
+  .task-title{font-size:23px;font-weight:800;line-height:1.25;margin-bottom:10px}
+  .task-do{font-size:16px;color:#444;line-height:1.55}
+  .pill{display:inline-block;background:var(--soft);color:var(--accent);font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;margin-top:16px;text-transform:capitalize}
+  .row{display:flex;gap:10px;margin-top:22px}
+  .btn{flex:1;border:0;border-radius:14px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:var(--soft);color:var(--ink)}
+  .react{margin-top:22px}
+  .react p{font-weight:700;margin-bottom:12px;font-size:16px}
+  .react-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .react-grid button{border:2px solid var(--soft);background:#fff;border-radius:14px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+  .react-grid button:hover{border-color:var(--accent)}
+  .hidden{display:none}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(80px);
+    background:var(--ink);color:#fff;padding:14px 22px;border-radius:14px;font-weight:600;
+    opacity:0;transition:.35s;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* You view */
+  .stats{display:flex;gap:10px;margin-bottom:16px}
+  .stat{flex:1;background:var(--card);border-radius:18px;padding:16px;text-align:center}
+  .stat b{display:block;font-size:26px;color:var(--accent)}
+  .stat small{color:var(--muted);font-size:12px;font-weight:600}
+  .portrait{background:var(--card);border-radius:24px;padding:24px;margin-bottom:16px}
+  .portrait .big{font-size:40px}
+  .portrait h2{font-size:22px;margin:6px 0}
+  .portrait p{color:var(--muted);line-height:1.5}
+  .trait{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .trait .te{font-size:26px}
+  .trait .tlabel{font-weight:700}
+  .trait .tblurb{font-size:13px;color:var(--muted)}
+  .bar{height:7px;background:var(--soft);border-radius:99px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--bg1),var(--bg2))}
+  .empty{background:var(--card);border-radius:24px;padding:34px 24px;text-align:center;color:var(--muted)}
+  .empty .big{font-size:44px;margin-bottom:10px}
+  .insight{background:linear-gradient(135deg,#fff,var(--soft));border-radius:16px;padding:14px 16px;margin-bottom:10px;font-weight:600;display:flex;gap:10px;align-items:flex-start}
+  .section-label{color:#fff;font-weight:700;margin:22px 4px 12px;font-size:15px}
+  .reset{display:block;margin:26px auto 0;background:transparent;border:0;color:rgba(255,255,255,.7);font-size:13px;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">Quirk<span>discover yourself, one task at a time</span></div>
+    <nav>
+      <button id="navSpark" class="active" onclick="switchView('spark')">Spark</button>
+      <button id="navYou" onclick="switchView('you')">You</button>
+    </nav>
+  </header>
+
+  <!-- SPARK VIEW -->
+  <section id="sparkView">
+    <div class="card">
+      <div class="eyebrow" id="sparkEyebrow">Your spark</div>
+      <div class="task-emoji" id="taskEmoji">✨</div>
+      <div class="task-title" id="taskTitle">Loading…</div>
+      <div class="task-do" id="taskDo"></div>
+      <span class="pill" id="taskPill"></span>
+
+      <div class="row" id="actionRow">
+        <button class="btn btn-ghost" onclick="drawTask(true)">Shuffle</button>
+        <button class="btn btn-primary" onclick="showReact()">I did it</button>
+      </div>
+
+      <div class="react hidden" id="reactPanel">
+        <p>How was that?</p>
+        <div class="react-grid">
+          <button onclick="completeTask('loved')">Loved it 😍</button>
+          <button onclick="completeTask('fun')">Fun 🙂</button>
+          <button onclick="completeTask('meh')">Meh 😐</button>
+          <button onclick="completeTask('nope')">Not for me 🙃</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- YOU VIEW -->
+  <section id="youView" class="hidden"></section>
+
+  <button class="reset" onclick="resetAll()">Start over</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TRAITS = {
+  creative:   {label:"Creative",        emoji:"🎨", title:"The Maker",        blurb:"You light up when you get to make something from nothing."},
+  curious:    {label:"Curious",         emoji:"🔍", title:"The Explorer",     blurb:"You can't help wanting to know how and why things work."},
+  brave:      {label:"Brave",           emoji:"💬", title:"The Bold One",     blurb:"You've got more guts than you give yourself credit for."},
+  sensory:    {label:"Sensory",         emoji:"👅", title:"The Savourer",     blurb:"You experience the world fully, through every sense."},
+  playful:    {label:"Playful",         emoji:"🧱", title:"The Player",       blurb:"You keep life fun and don't take yourself too seriously."},
+  social:     {label:"Social",          emoji:"💌", title:"The Connector",    blurb:"People and conversations are where you come alive."},
+  reflective: {label:"Reflective",      emoji:"🧘", title:"The Deep Thinker", blurb:"There's a lot going on beneath your surface."},
+  active:     {label:"Active",          emoji:"🕺", title:"The Mover",        blurb:"Your body wants in on the action."},
+  hands_on:   {label:"Hands-on",        emoji:"🍳", title:"The Builder",      blurb:"You think with your hands and like real, finished things."},
+  adventurous:{label:"Adventurous",     emoji:"🗺️", title:"The Adventurer",   blurb:"The new and unknown pulls you rather than scares you."},
+  kind:       {label:"Kind",            emoji:"🤍", title:"The Kind Heart",   blurb:"You feel good when other people feel good."},
+  expressive: {label:"Expressive",      emoji:"🎙️", title:"The Expressive",   blurb:"You've got things to say and your own ways to show them."},
+};
+
+const TASKS = [
+  {id:1,  title:"Draw your current mood as a creature", emoji:"🎨", trait:"creative",    do:"No skill needed. Give your mood eyes, legs, a vibe. Ugly is encouraged."},
+  {id:2,  title:"Pick an everyday thing and find out how it actually works", emoji:"🔍", trait:"curious", do:"Zips, traffic lights, wifi, whatever. Then explain it to one person."},
+  {id:3,  title:"Give a stranger one genuine compliment", emoji:"💬", trait:"brave",       do:"Their shoes, their energy, anything real. Then walk off. That's it."},
+  {id:4,  title:"Eat something with your eyes closed", emoji:"👅", trait:"sensory",       do:"Name every single flavour and texture you notice. Out loud is better."},
+  {id:5,  title:"Build the tallest tower you can in 5 minutes", emoji:"🧱", trait:"playful", do:"Only using stuff within arm's reach right now. Go."},
+  {id:6,  title:"Text someone you've drifted from", emoji:"💌", trait:"social",           do:"Just to say they popped into your head. No agenda."},
+  {id:7,  title:"Sit doing absolutely nothing for 5 minutes", emoji:"🧘", trait:"reflective", do:"No phone. Notice where your mind drifts. That's the data."},
+  {id:8,  title:"Put on one song and move, with nobody watching", emoji:"🕺", trait:"active", do:"However you want. Badly. The point is the body, not the look."},
+  {id:9,  title:"Make or assemble something you've never made before", emoji:"🍳", trait:"hands_on", do:"A snack, a fix, a folded thing. First time counts."},
+  {id:10, title:"Take a strong opinion and argue the opposite for 5 minutes", emoji:"🧠", trait:"curious", do:"Out loud or written. Genuinely try to win the other side."},
+  {id:11, title:"Take a different route and spot 3 things you've never seen", emoji:"🗺️", trait:"adventurous", do:"To anywhere you normally go on autopilot."},
+  {id:12, title:"Do one small kind thing, anonymously", emoji:"🤍", trait:"kind",          do:"No credit, nobody knows it was you. Notice how it feels."},
+  {id:13, title:"Record a 60-second voice note about your day", emoji:"🎙️", trait:"expressive", do:"Just talk. Play it back. Notice what you led with."},
+  {id:14, title:"Listen to a song you loved when you were 12", emoji:"🎵", trait:"reflective", do:"Eyes closed. Notice what it drags back up."},
+  {id:15, title:"Learn just the first step of something you've always wanted to try", emoji:"📚", trait:"curious", do:"15 minutes, the very first step only. No pressure to continue."},
+  {id:16, title:"Write a 6-word story about your week", emoji:"✍️", trait:"creative",      do:"Exactly six. Make every word fight for its place."},
+  {id:17, title:"Try a food from a culture you've never tried", emoji:"🍜", trait:"adventurous", do:"Buy it, make it, or order it. Go in with no expectations."},
+  {id:18, title:"Ask someone about the best day of their life", emoji:"☕", trait:"social",  do:"Then actually listen. Ask one follow-up question."},
+  {id:19, title:"Photograph 5 things you find beautiful today", emoji:"📷", trait:"sensory", do:"Ordinary is fine. Notice what your eye keeps choosing."},
+  {id:20, title:"Do a normal task with your non-dominant hand", emoji:"✋", trait:"playful", do:"Brush teeth, write your name, eat. Laugh at yourself."},
+  {id:21, title:"Plan your dream day with no budget limit", emoji:"✨", trait:"reflective", do:"Hour by hour. What you choose says a lot about you."},
+  {id:22, title:"Start a real conversation with someone in a queue", emoji:"🗣️", trait:"brave", do:"One line is enough. See where it goes."},
+  {id:23, title:"Invent a recipe from 3 random ingredients", emoji:"🥘", trait:"hands_on",  do:"Whatever's nearest. Cook it. Rate it honestly."},
+  {id:24, title:"Spend 10 minutes outside listening only to sounds", emoji:"🌿", trait:"sensory", do:"Eyes can stay open. Count how many separate sounds you catch."},
+  {id:25, title:"Teach yourself one tiny trick", emoji:"🎩", trait:"playful",              do:"A card trick, a coin flip, a whistle. Then show one person."},
+  {id:26, title:"Write 3 things you'd do if you absolutely couldn't fail", emoji:"🌟", trait:"reflective", do:"No filtering. The wild ones are the useful ones."},
+  {id:27, title:"Give yourself a 2-minute photo shoot", emoji:"📸", trait:"expressive",    do:"Express a mood or a vibe. Nobody else has to see them."},
+  {id:28, title:"Try to make one person genuinely laugh today", emoji:"😄", trait:"social", do:"A joke, a bit, a silly face. Notice what kind of funny you reach for."},
+  {id:29, title:"Rearrange one small space to feel better", emoji:"🪴", trait:"hands_on",   do:"A desk, a shelf, a corner. Trust your gut on what feels right."},
+  {id:30, title:"Walk somewhere new with no destination", emoji:"🚶", trait:"adventurous", do:"15 minutes. Turn wherever looks interesting. Get a little lost."},
+];
+
+const REACTION_SCORE = {loved:3, fun:2, meh:0, nope:-1};
+
+let state = load();
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem("quirk"));
+    if(s && s.traitScores) return s;
+  }catch(e){}
+  return {completed:[], traitScores:{}, currentTaskId:null, streak:0, lastDate:null};
+}
+function save(){ try{ localStorage.setItem("quirk", JSON.stringify(state)); }catch(e){} }
+
+function taskById(id){ return TASKS.find(t=>t.id===id); }
+
+function drawTask(reshuffle){
+  const doneIds = state.completed.map(c=>c.taskId);
+  let pool = TASKS.filter(t=>!doneIds.includes(t.id));
+  if(pool.length===0) pool = TASKS.slice();           // all done, allow repeats
+  if(reshuffle && pool.length>1 && state.currentTaskId){
+    pool = pool.filter(t=>t.id!==state.currentTaskId); // don't redraw the same one
+  }
+  const pick = pool[Math.floor(Math.random()*pool.length)];
+  state.currentTaskId = pick.id;
+  save();
+  renderTask();
+  hideReact();
+}
+
+function renderTask(){
+  const t = taskById(state.currentTaskId) || TASKS[0];
+  document.getElementById("taskEmoji").textContent = t.emoji;
+  document.getElementById("taskTitle").textContent = t.title;
+  document.getElementById("taskDo").textContent = t.do;
+  document.getElementById("taskPill").textContent = TRAITS[t.trait].emoji + " " + TRAITS[t.trait].label;
+}
+
+function showReact(){
+  document.getElementById("reactPanel").classList.remove("hidden");
+  document.getElementById("actionRow").classList.add("hidden");
+}
+function hideReact(){
+  document.getElementById("reactPanel").classList.add("hidden");
+  document.getElementById("actionRow").classList.remove("hidden");
+}
+
+function completeTask(reaction){
+  const t = taskById(state.currentTaskId);
+  if(!t) return;
+  state.completed.push({taskId:t.id, reaction, date:new Date().toISOString()});
+  const delta = REACTION_SCORE[reaction];
+  state.traitScores[t.trait] = Math.max(0,(state.traitScores[t.trait]||0)+delta);
+  updateStreak();
+  save();
+  if(delta>0) toast(`Discovered: ${TRAITS[t.trait].emoji} +${delta} ${TRAITS[t.trait].label}`);
+  else toast("Logged. Good to know what's not for you.");
+  drawTask(true);
+}
+
+function updateStreak(){
+  const today = new Date().toDateString();
+  if(state.lastDate === today) return;
+  const yesterday = new Date(Date.now()-864e5).toDateString();
+  state.streak = (state.lastDate === yesterday) ? state.streak+1 : 1;
+  state.lastDate = today;
+}
+
+function topTraits(){
+  return Object.entries(state.traitScores)
+    .filter(([k,v])=>v>0)
+    .sort((a,b)=>b[1]-a[1]);
+}
+
+function renderYou(){
+  const el = document.getElementById("youView");
+  const done = state.completed.length;
+  const traits = topTraits();
+
+  if(done===0){
+    el.innerHTML = `<div class="empty"><div class="big">🪞</div>
+      <p>Do a few sparks and I'll start showing you who you are.</p></div>`;
+    return;
+  }
+
+  const cats = new Set(state.completed.map(c=>taskById(c.taskId)?.trait)).size;
+  let html = `<div class="stats">
+      <div class="stat"><b>${done}</b><small>sparks done</small></div>
+      <div class="stat"><b>${state.streak}</b><small>day streak</small></div>
+      <div class="stat"><b>${cats}</b><small>sides explored</small></div>
+    </div>`;
+
+  if(traits.length){
+    const top = TRAITS[traits[0][0]];
+    html += `<div class="portrait">
+      <div class="big">${top.emoji}</div>
+      <h2>You're shaping up to be ${top.title}</h2>
+      <p>${top.blurb}</p></div>`;
+  }
+
+  const max = traits.length ? traits[0][1] : 1;
+  html += `<div class="section-label">What's showing up in you</div>`;
+  traits.forEach(([key,score])=>{
+    const tr = TRAITS[key];
+    html += `<div class="trait">
+      <div class="te">${tr.emoji}</div>
+      <div style="flex:1">
+        <div class="tlabel">${tr.label}</div>
+        <div class="tblurb">${tr.blurb}</div>
+        <div class="bar"><i style="width:${Math.round(score/max*100)}%"></i></div>
+      </div></div>`;
+  });
+
+  const insights = buildInsights(traits, done);
+  if(insights.length){
+    html += `<div class="section-label">Fun things I've noticed</div>`;
+    insights.forEach(i=> html += `<div class="insight"><span>💡</span><span>${i}</span></div>`);
+  }
+
+  el.innerHTML = html;
+}
+
+function buildInsights(traits, done){
+  const out = [];
+  if(traits.length>=1) out.push(`You keep gravitating to ${TRAITS[traits[0][0]].label.toLowerCase()} things. That's not random, it's a clue.`);
+  if(traits.length>=2) out.push(`You're a mix: ${TRAITS[traits[0][0]].label} with a real streak of ${TRAITS[traits[1][0]].label.toLowerCase()}.`);
+  const loved = state.completed.filter(c=>c.reaction==="loved").length;
+  if(loved>=3) out.push(`You've properly loved ${loved} tasks so far. You're easier to delight than you think.`);
+  if(done>=10) out.push(`${done} experiments in. Most people never run even one on themselves.`);
+  return out;
+}
+
+function switchView(v){
+  document.getElementById("sparkView").classList.toggle("hidden", v!=="spark");
+  document.getElementById("youView").classList.toggle("hidden", v!=="you");
+  document.getElementById("navSpark").classList.toggle("active", v==="spark");
+  document.getElementById("navYou").classList.toggle("active", v==="you");
+  if(v==="you") renderYou();
+}
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+function resetAll(){
+  if(confirm("Start over? This wipes everything you've discovered.")){
+    state = {completed:[], traitScores:{}, currentTaskId:null, streak:0, lastDate:null};
+    save(); drawTask(); switchView('spark');
+  }
+}
+
+// init
+if(!state.currentTaskId) drawTask(); else renderTask();
+</script>
+</body>
+</html>
